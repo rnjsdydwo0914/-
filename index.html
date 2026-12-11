@@ -1962,7 +1962,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   }
   function renderChat() {
     if (tab !== 'chat') { updateChatBadge(); return; }
-    if (chatCur.kind === 'group' && !state.gid) chatCur = { kind: 'all' };
+    if (chatCur.kind === 'group') chatCur = { kind: 'all' };
     var gname = gInfo && gInfo.name ? gInfo.name : '우리 그룹';
     var key = chatKey(chatCur), list = msgsFor(key);
     var wide = window.matchMedia && window.matchMedia('(min-width: 900px)').matches;
@@ -1976,9 +1976,6 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     function badge(k) { return u[k] ? '<span class="badge">' + (u[k] > 99 ? '99+' : u[k]) + '</span>' : ''; }
     function cur(kind, peer) { return chatCur.kind === kind && (kind !== 'dm' || chatCur.peer === peer) ? ' aria-current="true"' : ''; }
     var h = '<li><button type="button" class="chbtn" data-kind="all"' + cur('all') + '><span class="cn">전체 서버 채팅</span>' + badge('all') + '</button></li>';
-    h += state.gid
-      ? '<li><button type="button" class="chbtn" data-kind="group"' + cur('group') + '><span class="cn">' + esc(gname) + ' 단체 채팅</span>' + badge('g:' + state.gid) + '</button></li>'
-      : '<li><button type="button" class="chbtn" data-kind="nogroup"><span class="cn">단체 채팅 · 그룹에 참가하면 열려요</span></button></li>';
     $('c-chans').innerHTML = h;
     var ids = peerIds();
     ids.sort(function (a, b) { return (u['d:' + b] || 0) - (u['d:' + a] || 0) || String(nameOf(a)).localeCompare(String(nameOf(b))); });
