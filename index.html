@@ -349,6 +349,37 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
 @keyframes iBlink { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .i-ch, .i-tag, .i-hint { animation: none; opacity: 1; transform: none; } .i-bar i { animation: none; transform: none; } #intro { transition: opacity .2s; } }
 @media (prefers-reduced-motion: no-preference) { .meter i, .sbar i, .wd .bar i, .rk .gb i { transition: width .2s, height .2s; } }
+
+/* 코인 · 상점 · 그래프 */
+.coinpill { color: var(--fg); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.coinic { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFF1A8, #FFC914 60%, #E5A800); border: 1px solid #C98F00; flex: none; }
+.tabs button.soon { opacity: .6; }
+.tabs button.soon[aria-selected="true"] { opacity: 1; }
+.coinbig { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.coinbig .coinic { width: 30px; height: 30px; }
+.coinbig b { font: 700 38px/1 var(--mono); letter-spacing: -.02em; }
+.coinbig span { color: var(--muted); }
+.soonbox { margin-top: 14px; padding: 22px 14px; border: 1px dashed var(--muted); border-radius: 12px; text-align: center; display: grid; gap: 6px; }
+.soonbox b { font-size: 22px; }
+.soonbox span { font-size: 13px; color: var(--muted); }
+.grsum { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 10px 0 8px; }
+.grsum div b { display: block; font: 500 17px var(--mono); font-variant-numeric: tabular-nums; }
+.grsum div span { font-size: 12px; color: var(--muted); }
+.grchart { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 150px; padding: 0 0 18px; border-bottom: 1px solid var(--line); }
+.grchart .gl { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--now); pointer-events: none; }
+.grchart .gl em { position: absolute; right: 0; top: -15px; font: 400 10px var(--mono); color: var(--now); font-style: normal; background: var(--surface); padding: 0 3px; }
+.grchart .gc { flex: 1; min-width: 0; height: 100%; position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
+.grchart .gc .st { display: flex; flex-direction: column-reverse; width: 100%; border-radius: 3px 3px 0 0; overflow: hidden; min-height: 0; }
+.grchart .gc .st i { display: block; width: 100%; }
+.grchart .gc .gx { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); font: 400 10px var(--mono); color: var(--muted); white-space: nowrap; }
+.grchart .gc.today .gx { color: var(--now); font-weight: 600; }
+/* 쉼터: 개인 대화 없음, 전체 채팅만 */
+#c-listcol, #c-back, #c-fbtn { display: none !important; }
+.chat { grid-template-columns: minmax(0, 1fr) !important; }
+#c-threadcol { display: grid !important; }
+.tabs { max-width: 600px; }
+.coinrow { margin: 6px 0; align-items: center; }
+.coinin { width: 110px; min-height: 34px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--mono); }
 </style>
 
 <div id="intro" role="dialog" aria-label="GRACE STUDY TIMER" tabindex="0">
@@ -403,6 +434,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
       <div class="nav">
         <button type="button" class="pill" id="pill" hidden aria-label="돌아가는 순공 타이머로 이동"></button>
         <span class="who" id="who" hidden></span>
+        <span class="who coinpill" id="coinpill" hidden></span>
         <button type="button" class="btn sm" id="logout">로그아웃</button>
         <span class="dnav" id="datenav" hidden>
           <button type="button" class="btn icon" id="prev" aria-label="전날">‹</button>
@@ -419,6 +451,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
       <button type="button" role="tab" id="tab-group" data-tab="group" aria-selected="false" aria-controls="panel-group">그룹</button>
       <button type="button" role="tab" id="tab-rank" data-tab="rank" aria-selected="false" aria-controls="panel-rank">순위</button>
       <button type="button" role="tab" id="tab-chat" data-tab="chat" aria-selected="false" aria-controls="panel-chat">쉼터</button>
+      <button type="button" role="tab" id="tab-shop" data-tab="shop" aria-selected="false" aria-controls="panel-shop" class="soon">상점</button>
       <button type="button" role="tab" id="tab-admin" data-tab="admin" aria-selected="false" aria-controls="panel-admin" hidden>관리</button>
     </div>
 
@@ -434,7 +467,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
               <select id="tsub" aria-label="공부할 과목"></select>
               <button type="button" class="btn go" id="tgo">시작</button>
             </div>
-            <p class="hint">일시정지한 시간은 순공에 들어가지 않아요. 돌아가는 중에 과목을 바꾸면 이어서 기록돼요.</p>
+            <p class="hint">멈추지 않고 30분 집중하면 보너스 10코인! 일시정지하면 다시 처음부터 세요. 일시정지한 시간은 순공에 들어가지 않아요. 돌아가는 중에 과목을 바꾸면 이어서 기록돼요.</p>
             <div class="acts" style="margin-top:8px"><button type="button" class="btn" id="tclear" style="min-height:32px;font-size:12px">오늘 순공 기록 지우기</button></div>
             <p class="msg" id="tmsg" role="status"></p>
           </section>
@@ -476,6 +509,20 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
           <section class="card" aria-label="오늘 요약">
             <h2>오늘 요약</h2>
             <div id="tsummary"></div>
+          </section>
+          <section class="card" aria-label="내 공부 기록 그래프">
+            <div class="boardhead">
+              <h2 style="margin:0">내 공부 기록</h2>
+              <div class="seg" id="gr-range" role="group" aria-label="기간" style="width:210px">
+                <button type="button" data-gr="7" aria-pressed="true">7일</button>
+                <button type="button" data-gr="30" aria-pressed="false">30일</button>
+                <button type="button" data-gr="12w" aria-pressed="false">12주</button>
+              </div>
+            </div>
+            <div class="grsum" id="gr-sum"></div>
+            <div class="grchart" id="gr-chart" role="img" aria-label="날짜별 순공 시간 그래프"></div>
+            <ul class="legend" id="gr-legend" aria-label="과목 색"></ul>
+            <p class="hint">과목마다 색이 달라요. 점선은 하루 목표 시간이에요.</p>
           </section>
           <section class="card" aria-label="이번 주">
             <h2>이번 주</h2>
@@ -636,6 +683,17 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     </section>
 
     <!-- 관리자 탭 -->
+    <section id="panel-shop" role="tabpanel" aria-labelledby="tab-shop" hidden>
+      <div class="gcol">
+        <section class="card shopcard" aria-label="상점">
+          <h2>내 코인</h2>
+          <div class="coinbig"><i class="coinic"></i><b id="shop-coins">0</b><span>코인</span></div>
+          <p class="hint" id="shop-rule"></p>
+          <div class="soonbox" role="status"><b>추가중..</b><span>상점은 아직 준비하고 있어요. 지금은 코인만 쌓여요.</span></div>
+        </section>
+      </div>
+    </section>
+
     <section id="panel-admin" role="tabpanel" aria-labelledby="tab-admin" hidden>
       <div class="rkcol" style="max-width: 760px">
         <section class="card" aria-label="참여자 관리">
@@ -655,7 +713,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
 
     <!-- 쉼터 탭 -->
     <section id="panel-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
-      <p class="cnote" id="c-note">쉼터에 있는 동안은 순공 시간이 쌓이지 않아요. 타이머는 멈춰 있고, 쉼터를 나가면 다시 시작할 수 있어요.</p>
+      <p class="cnote" id="c-note">쉼터에는 모두가 함께 쓰는 전체 채팅만 있어요. 쉼터에 있는 동안은 순공 시간이 쌓이지 않아요.</p>
       <div class="chat" id="chat">
         <div class="tcol" id="c-listcol">
           <section class="card" aria-label="대화 목록">
@@ -765,7 +823,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
         return { id: String(s.id), name: String(s.name || ''), color: /^#[0-9a-fA-F]{6}$/.test(s.color) ? s.color : PALETTE[7] };
       }) : d.subjects,
       days: x.days && typeof x.days === 'object' ? x.days : {},
-      timer: x.timer && x.timer.sid && Number(x.timer.at) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.timer.date) ? { sid: String(x.timer.sid), at: Number(x.timer.at), date: x.timer.date } : null,
+      timer: x.timer && x.timer.sid && Number(x.timer.at) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(x.timer.date) ? { sid: String(x.timer.sid), at: Number(x.timer.at), date: x.timer.date, cs: Number(x.timer.cs) || 0, bh: Math.max(0, Math.floor(Number(x.timer.bh) || 0)) } : null,
       todos: Array.isArray(x.todos) ? x.todos.filter(function (o) { return o && o.id && o.text; }).slice(0, 60).map(function (o) {
         return { id: String(o.id), text: String(o.text).slice(0, 60), sid: o.sid ? String(o.sid) : '', done: !!o.done, dd: o.done && /^\d{4}-\d{2}-\d{2}$/.test(o.dd || '') ? o.dd : '' };
       }) : [],
@@ -773,6 +831,8 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
       pub: x.pub !== false,
       cl: !!x.cl,
       gid: x.gid && /^[A-Za-z0-9_.:@+~-]{1,100}$/.test(x.gid) ? String(x.gid) : null,
+      spent: Math.max(0, Math.floor(Number(x.spent) || 0)),
+      bonus: Math.max(0, Math.floor(Number(x.bonus) || 0)),
       set: d.set
     };
     if (!out.subjects.length) out.subjects = d.subjects;
@@ -1107,7 +1167,8 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     $('app').hidden = true;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ }
     signupMode = false; tok = { id: '', refresh: '', exp: 0 };
-    isAdmin = false; $('tab-admin').hidden = true; adm = { ids: [], blocked: {}, rec: null, recId: '', msg: '', arm: '', err: '', nicks: {} };
+    giftN = 0; giftSeen = false;
+    isAdmin = false; $('tab-admin').hidden = true; adm = { ids: [], blocked: {}, rec: null, recId: '', msg: '', arm: '', err: '', nicks: {}, gin: {} };
     var pm = pendingMsg; pendingMsg = '';
     showGate('loggedout', pm);
   }
@@ -1136,12 +1197,15 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     initGroup();
     initRank();
     initChat();
+    giftN = 0; giftSeen = false; giftLoad();
   }
 
   /* ---------- 탭 ---------- */
   function applyTab(name) {
-    tab = name === 'plan' || ((name === 'group' || name === 'chat' || name === 'rank') && !localMode) || (name === 'admin' && isAdmin && !localMode) ? name : 'timer';
-    ['timer', 'plan', 'group', 'rank', 'chat', 'admin'].forEach(function (n) {
+    tab = name === 'plan' || name === 'shop' || ((name === 'group' || name === 'chat' || name === 'rank') && !localMode) || (name === 'admin' && isAdmin && !localMode) ? name : 'timer';
+    var stopped = false;
+    if (state.timer && !timerTab()) { pauseTimer(); stopped = true; }
+    ['timer', 'plan', 'group', 'rank', 'chat', 'shop', 'admin'].forEach(function (n) {
       $('tab-' + n).setAttribute('aria-selected', String(n === tab));
       $('panel-' + n).hidden = n !== tab;
     });
@@ -1153,7 +1217,13 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     if (tab === 'rank') renderRank();
     if (tab === 'admin') { renderAdmin(); adminLoad(); }
     if (tab !== 'chat') updateChatBadge();
+    if (tab === 'shop') renderShop();
+    if (stopped) {
+      var sm = '순공 타이머를 멈췄어요. 타이머와 계획 화면에서만 시간이 쌓여요.';
+      if (tab === 'chat') chatFlash(sm); else if (tab === 'group') gflash(sm); else if (tab === 'shop') $('shop-rule').textContent = sm + ' ' + coinRule();
+    }
   }
+  function timerTab() { return tab === 'timer' || tab === 'plan'; }
   function setTab(name) { if (location.hash === '#' + name) applyTab(name); else location.hash = name; }
   window.addEventListener('hashchange', function () { if (entered) applyTab(location.hash.slice(1)); });
   document.querySelector('.tabs').addEventListener('click', function (e) {
@@ -1201,8 +1271,8 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     var k = tab === 'plan' ? view.date : todayKey(), d = parseKey(k), isToday = k === todayKey();
     $('eyebrow').textContent = tab === 'plan'
       ? '계획 · 1칸 = 30분 · ' + d.getFullYear() + '년' + (isToday ? ' · 오늘' : '')
-      : (tab === 'group' ? '같이 공부하는 사람들' : (tab === 'admin' ? '관리자 전용' : (tab === 'rank' ? '모두의 순공 시간' : (tab === 'chat' ? '쉬는 시간 · 순공 시간은 쌓이지 않아요' : '순공 타이머 · 오늘'))));
-    $('title').textContent = tab === 'group' ? '스터디 그룹' : (tab === 'admin' ? '참여자 관리' : (tab === 'rank' ? '순위표' : (tab === 'chat' ? '쉼터' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일')));
+      : (tab === 'group' ? '같이 공부하는 사람들' : (tab === 'admin' ? '관리자 전용' : (tab === 'rank' ? '모두의 순공 시간' : (tab === 'chat' ? '쉬는 시간 · 순공 시간은 쌓이지 않아요' : (tab === 'shop' ? '공부한 만큼 코인이 쌓여요' : '순공 타이머 · 오늘')))));
+    $('title').textContent = tab === 'group' ? '스터디 그룹' : (tab === 'admin' ? '참여자 관리' : (tab === 'rank' ? '순위표' : (tab === 'chat' ? '쉼터' : (tab === 'shop' ? '상점' : (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WD[d.getDay()] + '요일'))));
     $('jump').value = view.date;
     var w = state.nick || who; $('who').hidden = !w; $('who').textContent = w;
   }
@@ -1291,7 +1361,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     el.innerHTML = h;
     if (keep) { var g = $('goal'); if (g) g.focus(); }
   }
-  function renderSummaries() { renderSummaryInto($('summary'), view.date, true); renderSummaryInto($('tsummary'), todayKey(), false); }
+  function renderSummaries() { renderSummaryInto($('summary'), view.date, true); renderSummaryInto($('tsummary'), todayKey(), false); if (typeof renderGraph === 'function') renderGraph(); }
   function renderWeek() {
     var anchor = todayKey(), d = parseKey(anchor), mon = shift(anchor, -((d.getDay() + 6) % 7)), days = [], i;
     for (i = 0; i < 7; i++) days.push(shift(mon, i));
@@ -1616,7 +1686,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   setInterval(function () { if (entered && tab === 'group' && state.gid) renderGroup(); }, 20000);
 
   /* ---------- 관리자 ---------- */
-  var adm = { ids: [], blocked: {}, rec: null, recId: '', msg: '', arm: '', err: '', nicks: {} }, admArmT = null;
+  var adm = { ids: [], blocked: {}, rec: null, recId: '', msg: '', arm: '', err: '', nicks: {}, gin: {} }, admArmT = null;
   function admNick(id) {
     var m = rkMembers.filter(function (x) { return x.id === id; })[0];
     if (m && m.nick) return m.nick;
@@ -1628,7 +1698,9 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   function adminLoad() {
     if (!isAdmin || !gdb || !gdb.raw) return;
     Promise.all([gdb.raw.get('data/users', '&shallow=true'), gdb.raw.get('blocked')]).then(function (r) {
-      adm.ids = Object.keys(r[0] || {}); adm.blocked = r[1] || {}; adm.err = ''; renderAdmin();
+      adm.ids = Object.keys(r[0] || {}); adm.blocked = r[1] || {}; adm.err = '';
+      if (document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('coinin')) return;
+      renderAdmin();
     }, function () { adm.err = '불러오지 못했어요. 서버 규칙을 관리자용으로 다시 게시했는지 확인해 주세요.'; renderAdmin(); });
   }
   function admMsg(t) { adm.msg = t; var el = $('ad-msg'); if (el) el.textContent = t; }
@@ -1649,6 +1721,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
       }
       return '<li class="adrow' + (r.blk ? ' blk' : '') + '"><div class="adtop"><span class="nm2">' + esc(r.nick) + (me ? '<span class="me">나</span>' : '') + (r.blk ? '<span class="bdg red">차단됨</span>' : '') + '</span>' +
         '<span class="code4">' + esc(r.id.slice(-4)) + '</span><span class="tv">오늘 ' + fmtSec(r.today) + ' · 이번 주 ' + fmtSec(r.week) + '</span></div>' +
+        '<div class="acts coinrow"><input type="number" class="coinin" data-id="' + esc(r.id) + '" min="-100000" max="100000" step="1" inputmode="numeric" placeholder="코인 수" aria-label="' + esc(r.nick) + ' 코인 수" value="' + esc(adm.gin[r.id] == null ? '' : adm.gin[r.id]) + '">' + btn('gift', '코인 주기', '코인 주기') + '</div>' +
         '<div class="acts">' + btn('view', '기록 보기', '기록 보기') +
         (me ? '' : (r.blk ? btn('unblock', '차단 해제', '차단 해제') : btn('block', '차단', '한 번 더 누르면 차단')) + btn('del', '삭제', '정말 삭제할까요?')) + '</div></li>';
     }).join('');
@@ -1706,9 +1779,23 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
         if (adm.recId === id) { adm.recId = ''; adm.rec = null; }
         admMsg(nick + ' 님의 기록을 모두 삭제했어요.');
       });
+    } else if (act === 'gift') {
+      var amt = Math.trunc(Number(adm.gin[id]));
+      if (!isFinite(amt) || !amt) { admMsg('코인 수를 입력해 주세요. 빼려면 -를 붙여요.'); return; }
+      amt = Math.max(-100000, Math.min(100000, amt));
+      p = r.get('data/users/' + id + '/gift').then(function (v) {
+        var cur = Math.floor(Number(v && v.n) || 0), next = cur + amt;
+        return r.put('data/users/' + id + '/gift', { n: next, t: Date.now() }).then(function () {
+          adm.gin[id] = '';
+          admMsg(nick + ' 님에게 코인 ' + (amt > 0 ? amt + '개를 줬어요.' : (-amt) + '개를 뺐어요.') + ' (관리자가 준 코인 합계 ' + next + ')');
+        });
+      });
     } else return;
     p.then(adminLoad, function () { admMsg('처리하지 못했어요. 서버 규칙을 확인해 주세요.'); });
   }
+  $('ad-list').addEventListener('input', function (e) {
+    var t = e.target; if (t && t.classList && t.classList.contains('coinin')) adm.gin[t.dataset.id] = t.value;
+  });
   $('ad-list').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-ad]'); if (!b || !isAdmin || !gdb) return;
     var act = b.dataset.ad, id = b.dataset.id;
@@ -1847,7 +1934,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
         if (!m) return;
         var k = keyFor(m, id);
         if (!k) return;
-        if (k.charAt(0) === 'g' && k !== 'g:' + state.gid) return;
+        if (k !== 'all') return;
         if ((Number(m.at) || 0) > Math.max(readMap[k] || 0, base)) u[k] = (u[k] || 0) + 1;
       });
     });
@@ -1962,7 +2049,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   }
   function renderChat() {
     if (tab !== 'chat') { updateChatBadge(); return; }
-    if (chatCur.kind === 'group') chatCur = { kind: 'all' };
+    if (chatCur.kind !== 'all') chatCur = { kind: 'all' };
     var gname = gInfo && gInfo.name ? gInfo.name : '우리 그룹';
     var key = chatKey(chatCur), list = msgsFor(key);
     var wide = window.matchMedia && window.matchMedia('(min-width: 900px)').matches;
@@ -2012,7 +2099,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     var was = !!state.timer;
     if (was) pauseTimer();
     $('chat').classList.remove('show-thread');
-    if (was) chatFlash('순공 타이머를 멈췄어요. 쉼터에서는 공부 시간이 쌓이지 않아요.');
+
     ensureMyDoc(); renderChat();
   }
   function sendChat() {
@@ -2135,19 +2222,119 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   }
   function releaseWake() { try { if (wake) { wake.release(); wake = null; } } catch (e) { /* 무시 */ } }
   function startTimer(sid) {
-    if (tab === 'chat') return;
+    if (!timerTab()) return;
+    var prevT = state.timer;
     if (state.timer) bank();
     var d = ensureDay(todayKey());
     if (d.ex) d.t = {};
-    state.timer = { sid: sid, at: Date.now(), date: todayKey() };
+    state.timer = { sid: sid, at: Date.now(), date: todayKey(), cs: prevT && prevT.cs ? prevT.cs : 0, bh: prevT && prevT.bh ? prevT.bh : 0 };
     afterTimer(); askWake();
   }
   function pauseTimer() { bank(); afterTimer(); releaseWake(); }
+  /* 코인: 순공 5분마다 1코인 (예시 날짜 제외) */
+  var COIN_SEC = 300;
+  function totalStudySec() {
+    var n = 0, k, d, sid;
+    for (k in state.days) {
+      d = state.days[k]; if (!d || d.ex || !d.t) continue;
+      for (sid in d.t) n += Number(d.t[sid]) || 0;
+    }
+    return n + runningSec();
+  }
+  var giftN = 0, giftSeen = false;
+  function coinCount() { return Math.max(0, Math.floor(totalStudySec() / COIN_SEC) + (state.bonus || 0) + giftN - (state.spent || 0)); }
+  function giftLoad() {
+    if (!entered || !gdb || !uid || localMode || !gdb.raw || loggingOut) return;
+    var me = uid;
+    gdb.raw.get('data/users/' + me + '/gift').then(function (v) {
+      if (me !== uid || !entered) return;
+      var n = Math.floor(Number(v && v.n) || 0), d = n - giftN;
+      giftN = n;
+      if (d !== 0) { renderCoin(); if (giftSeen && d > 0) flash('관리자가 코인 ' + d + '개를 선물했어요!'); }
+      giftSeen = true;
+    }, function () { /* 연결 문제는 무시 */ });
+  }
+  setInterval(giftLoad, 15000);
+  /* 멈추지 않고 30분 집중하면 보너스 10코인 (과목 바꾸기는 이어서 쳐요) */
+  var lastTickAt = 0, FOCUS_SEC = 1800, FOCUS_COIN = 10;
+  function focusSec() { var r = state.timer; return r && r.cs ? Math.max(0, Math.floor((Date.now() - r.cs) / 1000)) : 0; }
+  function bonusCheck() {
+    var run = state.timer, now = Date.now();
+    if (!run) { lastTickAt = 0; return; }
+    if (!lastTickAt || now - lastTickAt > 120000 || !run.cs || run.cs > now) { run.cs = now; run.bh = 0; }
+    lastTickAt = now;
+    var h = Math.floor((now - run.cs) / (FOCUS_SEC * 1000)), had = run.bh || 0;
+    if (h > had) {
+      var add = (h - had) * FOCUS_COIN;
+      run.bh = h; state.bonus = (state.bonus || 0) + add; state.t = now; scheduleSave();
+      flash('멈추지 않고 ' + (h * FOCUS_SEC / 60) + '분 집중했어요! 보너스 ' + add + '코인을 받았어요.');
+    }
+  }
+  function coinRule() { var left = COIN_SEC - (totalStudySec() % COIN_SEC); return '순공 5분마다 1코인이 쌓여요. 다음 코인까지 ' + Math.ceil(left / 60) + '분. 멈추지 않고 30분 집중하면 보너스 10코인을 한 번에 줘요.'; }
+  function renderCoin() {
+    var c = coinCount(), el = $('coinpill');
+    el.hidden = false; el.innerHTML = '<i class="coinic"></i>' + c + '코인';
+    if (tab === 'shop') { $('shop-coins').textContent = String(c); }
+  }
+  function renderShop() { $('shop-coins').textContent = String(coinCount()); $('shop-rule').textContent = coinRule(); }
+  $('coinpill').addEventListener('click', function () { setTab('shop'); });
+
+  /* 내 공부 기록 그래프 */
+  var grRange = '7';
+  function dayBars(keys) {
+    return keys.map(function (k) {
+      var st = stats(k), parts = [];
+      state.subjects.forEach(function (s) { var x = st.per[s.id]; if (x && x.t > 0) parts.push({ c: s.color, t: x.t, n: s.name }); });
+      return { k: k, sec: st.sec, parts: parts };
+    });
+  }
+  function renderGraph() {
+    var tk = todayKey(), bars = [], i, labelEvery = 1, goalLine = true;
+    if (grRange === '12w') {
+      var d0 = parseKey(tk), mon = shift(tk, -((d0.getDay() + 6) % 7)); goalLine = false;
+      for (i = 11; i >= 0; i--) {
+        var ws = shift(mon, -7 * i), days = [], j, agg = {}, tot = 0;
+        for (j = 0; j < 7; j++) days.push(shift(ws, j));
+        dayBars(days).forEach(function (b) { tot += b.sec; b.parts.forEach(function (p) { agg[p.c] = (agg[p.c] || 0) + p.t; }); });
+        bars.push({ k: ws, sec: tot, parts: Object.keys(agg).map(function (c) { return { c: c, t: agg[c] }; }), label: (parseKey(ws).getMonth() + 1) + '/' + parseKey(ws).getDate(), cur: i === 0 });
+      }
+      labelEvery = 2;
+    } else {
+      var n = Number(grRange) || 7, keys = [];
+      for (i = n - 1; i >= 0; i--) keys.push(shift(tk, -i));
+      bars = dayBars(keys);
+      bars.forEach(function (b, idx) { var dt = parseKey(b.k); b.label = n <= 7 ? WD[dt.getDay()] : String(dt.getDate()); b.cur = idx === bars.length - 1; });
+      labelEvery = n <= 7 ? 1 : 5;
+    }
+    var maxS = Math.max.apply(null, bars.map(function (b) { return b.sec; }));
+    if (goalLine) maxS = Math.max(maxS, state.set.goal * 3600);
+    maxS = Math.max(maxS, 3600);
+    var total = 0, best = null, act = 0;
+    bars.forEach(function (b) { total += b.sec; if (b.sec > 0) act++; if (!best || b.sec > best.sec) best = b; });
+    var unit = grRange === '12w' ? '주' : '일', avg = bars.length ? Math.round(total / bars.length) : 0;
+    $('gr-sum').innerHTML = '<div><b>' + fmtSec(total) + '</b><span>기간 합계</span></div><div><b>' + fmtSec(avg) + '</b><span>' + (grRange === '12w' ? '한 주' : '하루') + ' 평균</span></div><div><b>' + (best && best.sec ? fmtSec(best.sec) : '-') + '</b><span>가장 많이 한 ' + unit + '</span></div><div><b>' + act + '/' + bars.length + '</b><span>공부한 ' + unit + '</span></div>';
+    var h = '';
+    if (goalLine) h += '<div class="gl" style="bottom:calc(18px + (100% - 18px) * ' + (state.set.goal * 3600 / maxS).toFixed(4) + ')"><em>' + state.set.goal + 'h</em></div>';
+    bars.forEach(function (b, idx) {
+      var segs = b.parts.map(function (p) { return '<i style="background:' + p.c + ';height:' + (p.t / b.sec * 100).toFixed(2) + '%"></i>'; }).join('');
+      var ph = b.sec ? Math.max(2, b.sec / maxS * 100) : 0;
+      h += '<div class="gc' + (b.cur ? ' today' : '') + '" title="' + esc(b.k) + (grRange === '12w' ? ' 주' : '') + ' · ' + fmtSec(b.sec) + '"><div class="st" style="height:calc((100% - 0px) * ' + (ph / 100).toFixed(4) + ')">' + segs + '</div>' + (idx % labelEvery === (bars.length - 1) % labelEvery ? '<span class="gx">' + esc(b.label) + '</span>' : '') + '</div>';
+    });
+    $('gr-chart').innerHTML = h;
+    $('gr-legend').innerHTML = state.subjects.map(function (s) { return '<li><i class="dot" style="--c:' + s.color + '"></i>' + esc(s.name || '과목') + '</li>'; }).join('');
+    Array.prototype.forEach.call($('gr-range').querySelectorAll('button'), function (b) { b.setAttribute('aria-pressed', String(b.dataset.gr === grRange)); });
+  }
+  $('gr-range').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('button[data-gr]') : null; if (!b) return;
+    grRange = b.dataset.gr; renderGraph();
+  });
   function tick() {
     var total = stats(todayKey()).sec, run = state.timer, p = $('pill');
+    bonusCheck();
     $('clock').textContent = hms(total);
+    renderCoin();
     $('clocksub').textContent = run
-      ? subjName(run.sid) + ' · 이번 구간 ' + hms(runningSec())
+      ? subjName(run.sid) + ' · 이번 구간 ' + hms(runningSec()) + ' · 집중 보너스까지 ' + Math.max(1, Math.ceil((FOCUS_SEC - focusSec() % FOCUS_SEC) / 60)) + '분'
       : (total ? '일시정지 중 · 오늘 쌓은 순공 시간' : '시작을 누르면 순공 시간이 쌓여요');
     if (run) { p.hidden = false; p.textContent = '● ' + subjName(run.sid) + ' ' + hms(total); } else { p.hidden = true; }
   }
@@ -2169,11 +2356,11 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     afterTimer(); flash('오늘 순공 기록을 지웠어요.');
   });
   document.addEventListener('visibilitychange', function () {
-    if (entered && document.visibilityState === 'visible') { tick(); if (tab === 'chat' && state.timer) pauseTimer(); else if (state.timer) askWake(); }
+    if (entered && document.visibilityState === 'visible') { tick(); if (!timerTab() && state.timer) pauseTimer(); else if (state.timer) askWake(); }
   });
   setInterval(function () {
     if (!entered) return;
-    if (tab === 'chat' && state.timer) pauseTimer();
+    if (!timerTab() && state.timer) pauseTimer();
     if (state.timer) {
       ticks++; tick();
       if (ticks % 30 === 0 && !(document.activeElement && document.activeElement.id === 'goal')) { renderSummaries(); renderWeek(); }
