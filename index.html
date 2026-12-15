@@ -1015,7 +1015,41 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
       raw: {
         get: function (p, extra) { return req('GET', p, undefined, extra); },
         put: function (p, b) { return write('PUT', p, b); },
-        del: function (p) { return write('DELETE', p); }
+        del: function (p) { return write('DELETE', p); },
+        /* 실시간 알림: 값이 바뀌면 cb()를 바로 불러요 (서버 이벤트 스트림, 끊기면 3초 뒤 다시 연결) */
+        stream: function (p, cb) {
+          var dead = false, ctrl = null;
+          function again() { if (!dead) setTimeout(open, 3000); }
+          function handle(block) {
+            var ev = '', i, ls = block.split('\n');
+            for (i = 0; i < ls.length; i++) if (ls[i].indexOf('event:') === 0) ev = ls[i].slice(6).trim();
+            if (ev === 'put' || ev === 'patch') { try { cb(); } catch (e) { /* 무시 */ } }
+            else if ((ev === 'auth_revoked' || ev === 'cancel') && ctrl) ctrl.abort();
+          }
+          function open() {
+            if (dead) return;
+            ensureToken().then(function () {
+              if (dead) return;
+              ctrl = new AbortController();
+              return fetch(pathUrl(p), { headers: { Accept: 'text/event-stream' }, signal: ctrl.signal }).then(function (r) {
+                if (!r.ok || !r.body || !r.body.getReader) throw new Error('nostream');
+                var rd = r.body.getReader(), dec = new TextDecoder(), buf = '';
+                function pump() {
+                  return rd.read().then(function (x) {
+                    if (x.done) throw new Error('end');
+                    buf += dec.decode(x.value, { stream: true }).replace(/\r\n/g, '\n');
+                    var parts = buf.split('\n\n'); buf = parts.pop();
+                    parts.forEach(handle);
+                    return pump();
+                  });
+                }
+                return pump();
+              });
+            }).then(null, function () { /* 끊김: 아래에서 다시 연결 */ }).then(again);
+          }
+          open();
+          return function () { dead = true; if (ctrl) { try { ctrl.abort(); } catch (e) { /* 무시 */ } } };
+        }
       }
     };
   }
@@ -1167,7 +1201,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     $('app').hidden = true;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* 무시 */ }
     signupMode = false; tok = { id: '', refresh: '', exp: 0 };
-    giftN = 0; giftSeen = false;
+    giftN = 0; giftSeen = false; if (giftStop) { giftStop(); giftStop = null; }
     isAdmin = false; $('tab-admin').hidden = true; adm = { ids: [], blocked: {}, rec: null, recId: '', msg: '', arm: '', err: '', nicks: {}, gin: {} };
     var pm = pendingMsg; pendingMsg = '';
     showGate('loggedout', pm);
@@ -1198,6 +1232,8 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     initRank();
     initChat();
     giftN = 0; giftSeen = false; giftLoad();
+    if (giftStop) { giftStop(); giftStop = null; }
+    if (!localMode && gdb && gdb.raw && gdb.raw.stream && uid) giftStop = gdb.raw.stream('data/users/' + uid + '/gift', giftLoad);
   }
 
   /* ---------- 탭 ---------- */
@@ -2241,7 +2277,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     }
     return n + runningSec();
   }
-  var giftN = 0, giftSeen = false;
+  var giftN = 0, giftSeen = false, giftStop = null;
   function coinCount() { return Math.max(0, Math.floor(totalStudySec() / COIN_SEC) + (state.bonus || 0) + giftN - (state.spent || 0)); }
   function giftLoad() {
     if (!entered || !gdb || !uid || localMode || !gdb.raw || loggingOut) return;
