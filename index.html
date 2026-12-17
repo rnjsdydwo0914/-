@@ -378,6 +378,10 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
 .chat { grid-template-columns: minmax(0, 1fr) !important; }
 #c-threadcol { display: grid !important; }
 .tabs { max-width: 600px; }
+.who#who { cursor: pointer; }
+#acct-name .gform { grid-template-columns: minmax(0, 1fr) auto; }
+#acct-pw input { margin-bottom: 6px; }
+#acct-pw { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .coinrow { margin: 6px 0; align-items: center; }
 .coinin { width: 110px; min-height: 34px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-family: var(--mono); }
 </style>
@@ -588,9 +592,20 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
           <section class="card">
             <details>
               <summary>설정 · 과목 관리</summary>
-              <div class="field">
-                <label for="nickin">닉네임</label>
-                <input id="nickin" type="text" maxlength="12">
+              <div class="field" id="acct-name">
+                <label for="nameinp">내 이름 (그룹·순위·채팅에 보여요)</label>
+                <div class="gform"><input id="nameinp" type="text" maxlength="12" autocomplete="off"><button type="button" class="btn" id="namebtn">이름 바꾸기</button></div>
+                <p class="hint" id="namecost"></p>
+                <p class="msg" id="namemsg" role="status"></p>
+              </div>
+              <div class="field" id="acct-pw">
+                <label for="pwcur">비밀번호 바꾸기</label>
+                <input id="pwcur" type="password" maxlength="64" autocomplete="current-password" placeholder="현재 비밀번호">
+                <input id="pwnew" type="password" maxlength="64" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)">
+                <input id="pwnew2" type="password" maxlength="64" autocomplete="new-password" placeholder="새 비밀번호 확인">
+                <button type="button" class="btn" id="pwbtn">비밀번호 바꾸기</button>
+                <p class="hint">로그인할 때 쓰는 이름은 처음 가입한 이름 그대로예요.</p>
+                <p class="msg" id="pwmsg" role="status"></p>
               </div>
               <div id="manage"></div>
               <div class="addrow"><button type="button" class="btn" id="addsub">과목 추가</button></div>
@@ -1448,7 +1463,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   function renderAll() {
     renderHead(); renderRange(); renderChips(); renderHint(); renderGrid(); renderSummaries(); renderWeek();
     renderBanner(); renderMemo(); renderManage(); renderTimer(); renderAddForm(); renderPlanList(); renderTodos();
-    $('nickin').value = state.nick || '';
+    renderAcct(true);
   }
 
   /* ---------- 오늘 계획 조절 (순공 탭) ---------- */
@@ -2310,6 +2325,7 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
   function renderCoin() {
     var c = coinCount(), el = $('coinpill');
     el.hidden = false; el.innerHTML = '<i class="coinic"></i>' + c + '코인';
+    if (typeof renderAcct === 'function') renderAcct();
     if (tab === 'shop') { $('shop-coins').textContent = String(c); }
   }
   function renderShop() { $('shop-coins').textContent = String(coinCount()); $('shop-rule').textContent = coinRule(); }
@@ -2466,8 +2482,65 @@ textarea { width: 100%; min-height: 84px; resize: vertical; padding: 8px 10px; b
     var d = ensureDay(view.date); d.m = this.value; d.ex = false; state.t = Date.now();
     clearTimeout(memoTimer); memoTimer = setTimeout(scheduleSave, 400);
   });
-  $('nickin').addEventListener('input', function () {
-    state.nick = this.value.slice(0, 12); state.t = Date.now(); renderHead(); scheduleSave();
+  /* 내 계정: 이름 바꾸기(관리자 무료, 나머지 5코인), 비밀번호 바꾸기(현재 비밀번호 확인) */
+  var NAME_COST = 5, nameArm = null;
+  function nameCost() { return isAdmin ? 0 : NAME_COST; }
+  var nameShown = null;
+  function renderAcct(force) {
+    var el = $('nameinp'); if (force || nameShown !== (state.nick || '')) { el.value = state.nick || ''; nameShown = state.nick || ''; }
+    $('acct-pw').hidden = localMode;
+    var c = nameCost();
+    $('namecost').textContent = c ? ('이름을 바꾸면 ' + c + '코인이 써져요. 지금 코인 ' + coinCount() + '개.') : '관리자는 이름을 무료로 바꿀 수 있어요.';
+  }
+  function nameDisarm() { clearTimeout(nameArm); nameArm = null; $('namebtn').textContent = '이름 바꾸기'; $('namebtn').classList.remove('arm'); }
+  function nameFlash(t) { $('namemsg').textContent = t; }
+  $('nameinp').addEventListener('input', function () { nameDisarm(); nameFlash(''); });
+  $('namebtn').addEventListener('click', function () {
+    var nm = $('nameinp').value.trim().replace(/\s+/g, ' ').slice(0, 12), c = nameCost();
+    if (!nm) { nameFlash('바꿀 이름을 입력해 주세요.'); return; }
+    if (nm === (state.nick || '')) { nameFlash('지금 이름과 같아요.'); return; }
+    if (!isAdmin && nm.normalize('NFC').toLowerCase() === '관리자') { nameFlash('이 이름은 쓸 수 없어요.'); return; }
+    if (c && coinCount() < c) { nameFlash('코인이 부족해요. 이름을 바꾸려면 ' + c + '코인이 필요해요. (지금 ' + coinCount() + '코인)'); return; }
+    if (c && !nameArm) {
+      $('namebtn').textContent = c + '코인이 써져요. 한 번 더 누르세요'; $('namebtn').classList.add('arm');
+      nameArm = setTimeout(nameDisarm, 3500); return;
+    }
+    nameDisarm();
+    var old = state.nick || '';
+    state.nick = nm; if (c) state.spent = (state.spent || 0) + c; state.t = Date.now();
+    renderHead(); renderCoin(); renderAcct(); scheduleSave();
+    nameFlash('이름을 "' + nm + '"(으)로 바꿨어요.' + (c ? ' ' + c + '코인을 썼어요.' : ''));
+  });
+  var pwBusy = false;
+  function pwFlash(t) { $('pwmsg').textContent = t; }
+  $('pwbtn').addEventListener('click', function () {
+    if (pwBusy || localMode || !uid) return;
+    var cur = $('pwcur').value, nw = $('pwnew').value, nw2 = $('pwnew2').value;
+    if (!cur) { pwFlash('현재 비밀번호를 입력해 주세요.'); return; }
+    if (nw.length < 6) { pwFlash('새 비밀번호는 6자 이상으로 만들어 주세요.'); return; }
+    if (nw !== nw2) { pwFlash('새 비밀번호 확인이 달라요.'); return; }
+    if (nw === cur) { pwFlash('새 비밀번호가 현재 비밀번호와 같아요.'); return; }
+    pwBusy = true; $('pwbtn').disabled = true; pwFlash('확인하고 있어요…');
+    emailFor(who).then(function (em) { return authCall('signInWithPassword', em, cur); }).then(function (j) {
+      return fetch('https://identitytoolkit.googleapis.com/v1/accounts:update?key=' + encodeURIComponent(FB_CFG.apiKey), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken: j.idToken, password: nw, returnSecureToken: true })
+      }).then(function (r) {
+        return r.json().then(function (res) {
+          if (!r.ok) throw new Error((res && res.error && res.error.message) || 'UPDATE');
+          setTok(res);
+          $('pwcur').value = ''; $('pwnew').value = ''; $('pwnew2').value = '';
+          pwFlash('비밀번호를 바꿨어요. 다음부터 새 비밀번호로 들어와요.');
+        });
+      });
+    }).catch(function (e) {
+      var m = String((e && e.message) || '');
+      pwFlash(m.indexOf('INVALID_') === 0 || m.indexOf('EMAIL_NOT_FOUND') === 0 ? '현재 비밀번호가 맞지 않아요.' : (m.indexOf('WEAK_PASSWORD') === 0 ? '새 비밀번호는 6자 이상으로 만들어 주세요.' : authMsg(e)));
+    }).then(function () { pwBusy = false; $('pwbtn').disabled = false; });
+  });
+  $('who').addEventListener('click', function () {
+    setTab('plan'); var d = document.querySelector('#acct-name') && document.querySelector('#acct-name').closest('details'); if (d) d.open = true;
+    var t = $('acct-name'); if (t && t.scrollIntoView) t.scrollIntoView({ block: 'center' });
   });
 
   twoStep($('clearday'), '정말 비울까요?', function () {
